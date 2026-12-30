@@ -13,6 +13,7 @@ export default {
     } catch (e) {
       return new Response(JSON.stringify({ error: String(e && e.message || e) }), { status: 500, headers: { 'content-type': 'application/json' } });
     }
+    if (parts.length === 1 && parts[0] === 'editar') return env.ASSETS.fetch(new Request(new URL('/', url), request));
     return env.ASSETS.fetch(request);
   }
 };
