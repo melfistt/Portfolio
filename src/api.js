@@ -60,7 +60,7 @@ function decodeCld(id) {
   return JSON.parse(decodeURIComponent(escape(atob(s + '==='.slice((s.length + 3) % 4)))));
 }
 
-export async function onRequest({ request: req, env, params }) {
+export async function apiHandler({ request: req, env, params }) {
   const p = params.path || [], m = req.method;
   if (!env.DB) return json({ error: 'Falta conectar la base de datos (binding DB)' }, 500);
   await init(env);

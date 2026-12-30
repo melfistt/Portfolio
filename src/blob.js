@@ -7,7 +7,7 @@ function decodeCld(id) {
   return JSON.parse(decodeURIComponent(escape(atob(s + '==='.slice((s.length + 3) % 4)))));
 }
 
-export async function onRequestGet({ request, env, params }) {
+export async function blobHandler({ request, env, params }) {
   const id = params.id;
 
   if (id.startsWith('c_')) {

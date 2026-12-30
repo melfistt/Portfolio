@@ -1,0 +1,19 @@
+{
+  "name": "portfolio",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "public", "binding": "ASSETS", "run_worker_first": true },
+
+  // Base de datos con tus capas y proyectos (Storage & databases → D1)
+  "d1_databases": [
+    { "binding": "DB", "database_name": "portfolio-db", "database_id": "PEGAR_ACA_EL_DATABASE_ID" }
+  ],
+
+  // Archivos que subís desde el editor (R2)
+  "r2_buckets": [
+    { "binding": "FILES", "bucket_name": "portfolio-archivos" }
+  ]
+
+  // La contraseña del editor (ADMIN_PASSWORD) va como secreto en el panel:
+  // Settings → Variables and Secrets. No la escribas acá.
+}
