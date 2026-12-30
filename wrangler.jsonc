@@ -2,6 +2,8 @@
   "name": "portfolio",
   "main": "src/index.js",
   "compatibility_date": "2026-12-01",
+  // No borrar las variables que cargues en el panel de Cloudflare al publicar
+  "keep_vars": true,
   "assets": { "directory": "public", "binding": "ASSETS", "run_worker_first": true },
 
   // Base de datos con tus capas y proyectos (Storage & databases → D1)
