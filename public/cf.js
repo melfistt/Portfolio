@@ -96,7 +96,7 @@
 
   const assets = {
     async upload(file) {
-      const r = await fetch('/api/files?type=' + encodeURIComponent(file.type || 'application/octet-stream'), { method: 'PUT', headers: H(), body: file });
+      const r = await fetch('/api/files?type=' + encodeURIComponent(file.type || 'application/octet-stream') + '&name=' + encodeURIComponent(file.name || ''), { method: 'PUT', headers: H(), body: file });
       if (!r.ok) throw await err(r);
       return r.json();
     },

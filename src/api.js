@@ -101,20 +101,22 @@ export async function apiHandler({ request: req, env, params }) {
       const list = async () => {
         const out = []; let cursor;
         do {
-          const r = await env.FILES.list({ cursor, include: ['httpMetadata'] });
-          for (const o of r.objects) out.push({ id: o.key, sizeBytes: o.size, contentType: o.httpMetadata?.contentType || '' });
+          const r = await env.FILES.list({ cursor, include: ['httpMetadata', 'customMetadata'] });
+          for (const o of r.objects) out.push({ id: o.key, sizeBytes: o.size, contentType: o.httpMetadata?.contentType || '', name: o.customMetadata?.name || '', uploaded: o.uploaded });
           cursor = r.truncated ? r.cursor : null;
         } while (cursor);
         return out;
       };
       if (m === 'PUT') {
-        const type = new URL(req.url).searchParams.get('type') || req.headers.get('content-type') || 'application/octet-stream';
+        const sp = new URL(req.url).searchParams;
+        const type = sp.get('type') || req.headers.get('content-type') || 'application/octet-stream';
+        const name = (sp.get('name') || '').slice(0, 200);
         const len = +req.headers.get('content-length') || 0;
         const used = (await list()).reduce((t, a) => t + a.sizeBytes, 0);
         if (used + len > R2_MAX) return json({ error: 'No queda espacio (10 GB)' }, 413);
         const id = crypto.randomUUID().replace(/-/g, '');
-        const obj = await env.FILES.put(id, req.body, { httpMetadata: { contentType: type } });
-        return json({ id, url: '/_blob/' + id, sizeBytes: obj.size, contentType: type });
+        const obj = await env.FILES.put(id, req.body, { httpMetadata: { contentType: type }, customMetadata: { name } });
+        return json({ id, url: '/_blob/' + id, sizeBytes: obj.size, contentType: type, name });
       }
       if (m === 'GET') {
         const assets = await list();
@@ -143,7 +145,7 @@ export async function apiHandler({ request: req, env, params }) {
             const r = await fetch(`${base}/resources/${t}?type=upload&prefix=portfolio/&max_results=500${cursor ? '&next_cursor=' + cursor : ''}`, { headers: { Authorization: cldAuth(env) } });
             if (!r.ok) break;
             const j = await r.json();
-            for (const x of j.resources || []) assets.push({ id: cldId(t, x.public_id, x.secure_url), sizeBytes: x.bytes, contentType: t + '/' + x.format });
+            for (const x of j.resources || []) assets.push({ id: cldId(t, x.public_id, x.secure_url), sizeBytes: x.bytes, contentType: t + '/' + x.format, name: x.display_name || x.public_id.split('/').pop(), uploaded: x.created_at });
             cursor = j.next_cursor || '';
           } while (cursor);
         }
