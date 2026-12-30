@@ -28,7 +28,7 @@ button:focus-visible,a:focus-visible{outline:2px solid var(--crema);outline-offs
 .view{position:fixed;inset:0;opacity:0;visibility:hidden;transition:opacity .45s,visibility 0s .45s}
 .view.on{opacity:1;visibility:visible;transition:opacity .45s}
 .hs{position:absolute;inset:0;overflow:hidden}
-.track{position:relative;display:flex;height:100%;width:max-content;will-change:transform}
+.track{position:relative;display:flex;height:100%;width:max-content}
 .track>*{flex:none;height:100%}
 
 /* cajas de relleno */
@@ -200,7 +200,8 @@ body.editing .li .cas:hover{transform:none}
 .layers{position:absolute;inset:0;pointer-events:none}
 .lay{position:absolute;transform:translate(-50%,-50%)}
 .lay.int{pointer-events:auto;cursor:pointer}
-.li{width:100%;transform-origin:50% 50%;will-change:transform}
+.li{width:100%;transform-origin:50% 50%}
+.lay.off>.li{visibility:hidden}
 .li img,.li video{display:block;width:100%;height:auto}
 .li iframe{display:block;width:100%;aspect-ratio:16/9;border:0;pointer-events:none}
 .li:has(.fr){position:relative}
@@ -456,7 +457,15 @@ addEventListener('keydown',e=>{
 /* ahora son capas del editor (ver cas_* en DEF) */
 
 /* --- vistas --- */
-function show(v){active=v;['home','cat','proj'].forEach(x=>$('#v-'+x).classList.toggle('on',x===v));if(editing)select(null)}
+function show(v){active=v;['home','cat','proj'].forEach(x=>$('#v-'+x).classList.toggle('on',x===v));if(editing)select(null);if(typeof ioRefresh==='function')ioRefresh()}
+/* --- ahorro de memoria: lo que está fuera de pantalla o en otra vista se pausa --- */
+const io=new IntersectionObserver(es=>{for(const e of es)lazyMedia(e.target,e.isIntersecting&&!!e.target.closest('.view.on'))},{rootMargin:'60% 60% 60% 60%'});
+function lazyMedia(el,on){
+  el.classList.toggle('off',!on);
+  el.querySelectorAll('video').forEach(v=>{if(on){if(v.autoplay||v.loop){const p=v.play();if(p&&p.catch)p.catch(()=>{})}}else v.pause()});
+  el.querySelectorAll('iframe').forEach(f=>{if(on){if(f.dataset.src&&f.src!==f.dataset.src)f.src=f.dataset.src}else if(f.src&&f.src!=='about:blank'){f.dataset.src=f.src;f.src='about:blank'}});
+}
+function ioRefresh(){document.querySelectorAll('.lay').forEach(el=>{io.unobserve(el);io.observe(el)})}
 
 function sideHTML(p){
   return `<h2 class="ptitle">${esc(p.titulo)}</h2>
@@ -610,14 +619,14 @@ function mount(l){
   const gp=l.grupo&&L[l.grupo];
   if(gp&&!gp.borrado&&gp.tipo==='grupo'&&gp!==l){if(!gp._el)mount(gp);if(gp._el)host=gp._el.firstChild}
   if(l.borrado||!host){if(el)el.remove();l._el=null;return}
-  if(!el){el=document.createElement('div');el.className='lay';el.dataset.id=l.id;
+  if(!el){el=document.createElement('div');el.className='lay';el.dataset.id=l.id;io.observe(el);
     el.innerHTML='<div class="li"></div><span class="hnd"></span>';l._el=el}
   if(el.parentNode!==host)host.append(el);
   if(l.tipo==='grupo'){style(l);for(const c of Object.values(L))if(c.grupo===l.id&&!c.borrado&&c._el&&c._el.parentNode!==el.firstChild)mount(c);return}
   const li=el.firstChild,key=(l.src||'')+'|'+(l.frames||[]).join(',')+'|'+l.nombre+'|'+(l.texto??'')+'|'+(l.estilo||'')+'|'+(l.forma||'')+'|'+(l.cat||'')+'|'+(l.etiqueta||'');
   if(li.dataset.key!==key){
     li.dataset.key=key;li.textContent='';li._k=null;
-    if(l.frames&&l.frames.length){l.frames.forEach((u,n)=>{const m=document.createElement('img');m.className='fr';m.src=u;m.alt='';m.draggable=false;if(n)m.style.visibility='hidden';li.append(m)})}
+    if(l.frames&&l.frames.length){l.frames.forEach((u,n)=>{const m=document.createElement('img');m.className='fr';m.decoding='async';m.src=u;m.alt='';m.draggable=false;if(n)m.style.visibility='hidden';li.append(m)})}
     else if(l.cat&&!l.src){const c=cat(l.cat),a=document.createElement('a');a.className='cas';a.href='#'+l.cat;a.draggable=false;const b=document.createElement('b');b.textContent=l.etiqueta||c.nombre;a.append(b);li.append(a)}
     else if(l.src&&l.tipo==='video'&&embedOf(l.src)){const f=document.createElement('iframe');f.src=embedOf(l.src);f.allow='autoplay; fullscreen; picture-in-picture';f.tabIndex=-1;f.title=l.nombre||'Video';li.append(f)}
     else if(l.src){
