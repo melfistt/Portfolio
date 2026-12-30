@@ -6,7 +6,7 @@
 
   // Base de datos con tus capas y proyectos (Storage & databases → D1)
   "d1_databases": [
-    { "binding": "DB", "database_name": "portfolio-db", "database_id": "PEGAR_ACA_EL_DATABASE_ID" }
+    { "binding": "DB", "database_name": "portfolio-db", "database_id": "bdbe8a08-f921-48f2-9aef-ce0fe09d4e58" }
   ],
 
   // Archivos que subís desde el editor (R2)
